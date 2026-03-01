@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RG Takip">
+<meta name="theme-color" content="#0c0e1a">
+<title>Resmî Gazete Takip</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#c9a84c;--gold-dim:#c9a84c33;--bg:#0c0e1a;--surface:#141622;--surface2:#1c1f30;--border:#252840;--text:#dde0ec;--muted:#6b7199;--purple:#7c6fcd;--safe-top:env(safe-area-inset-top,44px);--safe-bottom:env(safe-area-inset-bottom,20px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Source Sans 3',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.header{padding:calc(var(--safe-top) + 12px) 18px 0;background:linear-gradient(180deg,#10122088 0%,transparent 100%);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:relative;z-index:10}
+.header-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.app-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--gold),#f0d070);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 4px 16px #c9a84c44}
+.app-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold)}
+.app-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.date-badge{margin-left:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--muted);white-space:nowrap}
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tab{flex:1;padding:10px 4px;background:none;border:none;color:var(--muted);font-size:12px;font-family:'Source Sans 3',sans-serif;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;position:relative;bottom:-1px}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:600}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.page{display:none;padding:16px 16px calc(var(--safe-bottom) + 16px)}
+.page.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.card.gold-border{border-color:var(--gold-dim)}
+.card-label{font-size:10px;color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+.card-label.purple{color:var(--purple)}
+.stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 10px;text-align:center}
+.stat-num{font-family:'Playfair Display',serif;font-size:26px;color:var(--gold)}
+.stat-label{font-size:10px;color:var(--muted);margin-top:2px}
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap input{width:100%;padding:10px 14px 10px 36px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:'Source Sans 3',sans-serif;outline:none;-webkit-appearance:none}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+.pills{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);font-size:12px;font-family:'Source Sans 3',sans-serif;cursor:pointer;white-space:nowrap;transition:all 0.15s}
+.pill.active{border-color:var(--gold);background:var(--gold-dim);color:var(--gold);font-weight:600}
+.item-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:8px;cursor:pointer;transition:border-color 0.2s}
+.item-card:active{background:var(--surface2)}
+.item-card.open{border-color:var(--gold-dim)}
+.item-cat{font-size:10px;color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.item-text{font-size:14px;line-height:1.55;color:var(--text)}
+.item-arrow{font-size:11px;color:var(--muted);margin-top:7px}
+.item-analysis{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;line-height:1.7;color:#b0b8cc;white-space:pre-wrap}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:14px;font-weight:600;font-family:'Source Sans 3',sans-serif;cursor:pointer;transition:opacity 0.2s}
+.btn:active{opacity:0.8}
+.btn-gold{background:linear-gradient(135deg,#c9a84c,#e8c870);color:#0c0e1a}
+.btn-purple{background:linear-gradient(135deg,#5c4fa0,#8b7dd8);color:#fff}
+.btn:disabled{background:var(--surface2);color:var(--muted);cursor:not-allowed}
+.ai-output{font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap}
+.ai-label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gold);font-weight:600;letter-spacing:1px;margin-bottom:10px;text-transform:uppercase}
+.thinking{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:13px;padding:10px 0}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+@keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.1)}}
+.install-banner{background:linear-gradient(135deg,#1a1430,#0f1525);border:1px solid var(--purple);border-radius:14px;padding:14px;margin-bottom:14px}
+.install-steps{margin-top:10px}
+.install-step{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-text{font-size:13px;line-height:1.5;color:#b0b0cc}
+.note{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-row">
+      <div class="app-icon">⚖️</div>
+      <div>
+        <div class="app-title">Resmî Gazete</div>
+        <div class="app-sub">Günlük mevzuat takibi</div>
+      </div>
+      <div class="date-badge" id="todayDate">—</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('bugun',this)">📋 Bugün</button>
+      <button class="tab" onclick="switchTab('ozet',this)">🤖 Özet</button>
+      <button class="tab" onclick="switchTab('karsilastir',this)">⚖️ Karşılaştır</button>
+      <button class="tab" onclick="switchTab('kurulum',this)">🔑 API</button>
+    </div>
+  </div>
+  <div class="content">
+    <div id="page-bugun" class="page active">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-num" id="statSayi">—</div><div class="stat-label">Sayı No</div></div>
+        <div class="stat"><div class="stat-num" id="statMadde">—</div><div class="stat-label">Madde</div></div>
+        <div class="stat"><div class="stat-num" id="statKat">—</div><div class="stat-label">Kategori</div></div>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchInput" placeholder="Madde ara…" oninput="renderItems()">
+      </div>
+      <div class="pills" id="pillsContainer"></div>
+      <div id="itemsContainer"></div>
+    </div>
+    <div id="page-ozet" class="page">
+      <div class="card gold-border" style="margin-bottom:14px">
+        <div class="card-label">Günlük AI Analizi</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">Claude bugünkü tüm Resmî Gazete içeriğini okuyarak önemli değişiklikleri özetler.</p>
+        <button class="btn btn-gold" id="btnOzet" onclick="generateSummary()">🤖 Özet Oluştur</button>
+      </div>
+      <div id="ozetOutput" style="display:none" class="card">
+        <div class="ai-label">📊 AI Analizi</div>
+        <div class="ai-output" id="ozetText"></div>
+      </div>
+    </div>
+    <div id="page-karsilastir" class="page">
+      <div class="card gold-border" style="margin-bottom:14px">
+        <div class="card-label">⚖️ Mevzuat Karşılaştırması</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-top:6px;margin-bottom:12px">Yönetmelik değişikliklerini mevcut mevzuatla karşılaştırır.</p>
+        <button class="btn btn-purple" id="btnKarsi" onclick="generateComparison()">⚖️ Karşılaştırma Başlat</button>
+      </div>
+      <div id="karsiOutput" style="display:none" class="card">
+        <div class="ai-label" style="color:var(--purple)">📑 Karşılaştırmalı Analiz</div>
+        <div class="ai-output" id="karsiText"></div>
+      </div>
+      <div class="note">ℹ️ Demo sürümde veriler simüle edilmektedir.</div>
+    </div>
+    <div id="page-kurulum" class="page">
+      <div class="install-banner">
+        <div class="card-label purple">📲 Ana Ekrana Ekle</div>
+        <div class="install-steps" style="margin-top:10px">
+          <div class="install-step"><div class="step-num">1</div><div class="step-text">Bu sayfayı Safari'de aç</div></div>
+          <div class="install-step"><div class="step-num">2</div><div class="step-text">Alt ortadaki Paylaş butonuna (□↑) dokun</div></div>
+          <div class="install-step"><div class="step-num">3</div><div class="step-text">"Ana Ekrana Ekle" → "Ekle"</div></div>
+        </div>
+      </div>
+      <div class="card gold-border">
+        <div class="card-label">🔑 Claude API Anahtarı</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px">AI özelliklerini kullanmak için gerekli. Bir kez gir, telefonda kalır.</p>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-…" style="width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:'Source Sans 3',sans-serif;outline:none;-webkit-appearance:none;margin-bottom:10px">
+        <button class="btn btn-gold" onclick="saveApiKey()">💾 Kaydet</button>
+        <div id="keyStatus" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px"></div>
+        <div class="note">API anahtarı yalnızca senin cihazında saklanır.<br><a href="https://console.anthropic.com" target="_blank" style="color:var(--purple)">console.anthropic.com</a>'dan ücretsiz alabilirsin.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const GAZETE={sayi:"32828",tarih:"2 Mart 2026",kategoriler:[{ad:"Cumhurbaşkanlığı Kararnameleri",maddeler:["Bazı Cumhurbaşkanlığı Kararnamelerinde Değişiklik Yapılması Hakkında Kararname","Yatırım Ortamının İyileştirilmesi Hakkında Cumhurbaşkanlığı Genelgesi"]},{ad:"Yönetmelikler",maddeler:["Gelir Vergisi Genel Tebliği (Seri No: 325) — Ücret İstisnası Uygulaması Değişikliği","Sosyal Güvenlik Kurumu İşlemleri Yönetmeliğinde Değişiklik","İhracat Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik","Elektronik Haberleşme Sektörüne İlişkin Yetkilendirme Yönetmeliğinde Değişiklik"]},{ad:"Tebliğler",maddeler:["Vergi Usul Kanunu Genel Tebliği — e-Fatura Zorunluluğu Kapsamı Genişletilmesi","Gümrük Genel Tebliği: İthalat Tarife Cetveli Güncelleme","Bankacılık Düzenleme ve Denetleme Kurumu Tebliği"]},{ad:"Kanunlar",maddeler:["7511 Sayılı Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"]}]};
+let activeFilter='Tümü',openItem=null,itemAnalyses={};
+document.addEventListener('DOMContentLoaded',()=>{
+  const d=new Date();
+  document.getElementById('todayDate').textContent=d.toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});
+  const total=GAZETE.kategoriler.reduce((s,k)=>s+k.maddeler.length,0);
+  document.getElementById('statSayi').textContent=GAZETE.sayi;
+  document.getElementById('statMadde').textContent=total;
+  document.getElementById('statKat').textContent=GAZETE.kategoriler.length;
+  const cats=['Tümü',...GAZETE.kategoriler.map(k=>k.ad)];
+  const pc=document.getElementById('pillsContainer');
+  cats.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='pill'+(c==='Tümü'?' active':'');
+    b.textContent=c==='Tümü'?'Tümü':c.split(' ')[0];
+    b.title=c;
+    b.onclick=()=>{activeFilter=c;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));b.classList.add('active');renderItems();};
+    pc.appendChild(b);
+  });
+  renderItems();
+  loadApiKey();
+});
+function renderItems(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const container=document.getElementById('itemsContainer');
+  container.innerHTML='';
+  GAZETE.kategoriler.forEach(kat=>{
+    if(activeFilter!=='Tümü'&&kat.ad!==activeFilter)return;
+    kat.maddeler.forEach(madde=>{
+      if(q&&!madde.toLowerCase().includes(q))return;
+      const id=btoa(unescape(encodeURIComponent(madde))).slice(0,16);
+      const isOpen=openItem===id;
+      const card=document.createElement('div');
+      card.className='item-card'+(isOpen?' open':'');
+      card.innerHTML=`<div class="item-cat">${kat.ad}</div><div class="item-text">${madde}</div><div class="item-arrow">${isOpen?'▲ Kapat':'Analiz için dokun →'}</div>${isOpen?`<div class="item-analysis" id="analysis-${id}">${itemAnalyses[id]||'<div class="thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div> Analiz ediliyor…</div>'}</div>`:''}`;
+      card.onclick=()=>toggleItem(id,madde,kat.ad);
+      container.appendChild(card);
+    });
+  });
+}
+async function toggleItem(id,madde,kat){
+  if(openItem===id){openItem=null;renderItems();return;}
+  openItem=id;renderItems();
+  if(!itemAnalyses[id]){
+    const result=await callClaude(`Bu Resmî Gazete maddesini analiz et:\n"${madde}" (Kategori: ${kat})\n\n1) Ne anlama geliyor?\n2) Kimler etkilenir?\n3) Dikkat edilmesi gerekenler?\n4) İlgili kanun/yönetmelik kodu nedir?`);
+    itemAnalyses[id]=result;renderItems();
+  }
+}
+function getApiKey(){return localStorage.getItem('rg_api_key')||'';}
+async function callClaude(prompt,sys){
+  const key=getApiKey();
+  if(!key)return'⚠️ API anahtarı girilmedi. "API" sekmesinden ekle.';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:900,system:sys||'Sen Türk hukuku ve mevzuat konusunda uzman bir analistsin. Kısa, net, pratik Türkçe yanıt ver.',messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    if(data.error)return`Hata: ${data.error.message}`;
+    return data.content?.[0]?.text||'Yanıt alınamadı.';
+  }catch(e){return`Bağlantı hatası: ${e.message}`;}
+}
+async function generateSummary(){
+  const btn=document.getElementById('btnOzet');
+  btn.disabled=true;btn.textContent='⏳ Analiz ediliyor…';
+  document.getElementById('ozetOutput').style.display='none';
+  const maddeler=GAZETE.kategoriler.flatMap(k=>k.maddeler.map(m=>`[${k.ad}] ${m}`)).join('\n');
+  const result=await callClaude(`${GAZETE.tarih} tarihli ${GAZETE.sayi} sayılı Resmî Gazete:\n\n${maddeler}\n\nHer kategori için önemli değişiklikleri özetle.`,'Sen Türk hukuku uzmanısın. Madde madde başlıklı, kısa ve pratik Türkçe özet yaz.');
+  document.getElementById('ozetText').textContent=result;
+  document.getElementById('ozetOutput').style.display='block';
+  btn.disabled=false;btn.textContent='🔄 Yenile';
+}
+async function generateComparison(){
+  const btn=document.getElementById('btnKarsi');
+  btn.disabled=true;btn.textContent='⏳ Karşılaştırılıyor…';
+  document.getElementById('karsiOutput').style.display='none';
+  const yon=GAZETE.kategoriler.find(k=>k.ad==='Yönetmelikler');
+  const result=await callClaude(`Bu yönetmelik değişikliklerini analiz et:\n\n${yon.maddeler.join('\n')}\n\nHer değişiklik için: Eski hüküm → Yeni hüküm, etkilenen kesim, yürürlük tarihi.`,'Sen kıdemli bir hukuk analistisisin. Karşılaştırmalı, madde madde Türkçe analiz yap.');
+  document.getElementById('karsiText').textContent=result;
+  document.getElementById('karsiOutput').style.display='block';
+  btn.disabled=false;btn.textContent='🔄 Yenile';
+}
+function saveApiKey(){
+  const val=document.getElementById('apiKeyInput').value.trim();
+  if(!val.startsWith('sk-ant-')){document.getElementById('keyStatus').textContent='⚠️ Geçersiz format. sk-ant- ile başlamalı.';return;}
+  localStorage.setItem('rg_api_key',val);
+  document.getElementById('keyStatus').textContent='✅ Kaydedildi!';
+  document.getElementById('apiKeyInput').value='';
+}
+function loadApiKey(){
+  if(getApiKey())document.getElementById('keyStatus').textContent='✅ API anahtarı kayıtlı';}
+function switchTab(tab,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
